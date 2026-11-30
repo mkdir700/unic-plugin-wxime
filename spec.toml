@@ -9,6 +9,7 @@ capabilities = ["sync_backend"]
 transport_kind = "object_store"
 external_channels = true
 image_files_as_images = true
+icon = "icons/wetype.png"
 
 [[artifacts]]
 goos = "darwin"
