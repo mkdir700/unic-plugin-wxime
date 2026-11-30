@@ -1,6 +1,6 @@
 manifest_version = 1
 id = "unic.wxime"
-version = "0.1.5"
+version = "0.1.6"
 api_version = 1
 kind = "go"
 module = "github.com/mkdir700/unic-plugin-wxime"
@@ -14,49 +14,49 @@ icon = "icons/wetype.png"
 [[artifacts]]
 goos = "darwin"
 goarch = "amd64"
-release = "v0.1.5"
+release = "v0.1.6"
 asset = "unic-plugin-wxime_darwin_amd64.tar.gz"
 executable = "unic-plugin-wxime"
-sha256 = "c293f26f3f9cd62fcb569997e6bd848a53f33a3a236776ead824f1f4bc342f61"
+sha256 = "15d2a02a7740204c5bebfc745f496204f330537d51b33ea62fa1d6168024771c"
 minimum_os = "13.0"
 
 [[artifacts]]
 goos = "darwin"
 goarch = "arm64"
-release = "v0.1.5"
+release = "v0.1.6"
 asset = "unic-plugin-wxime_darwin_arm64.tar.gz"
 executable = "unic-plugin-wxime"
-sha256 = "3f8b004803cd9ff71f9043cc95ceb8282307975eacefb854f91d0f8ebb4a7bb4"
+sha256 = "b186e5cb849e4fbd855bdf4cdf45c61dbf52aec06c15ef17f0986385e979bf2d"
 minimum_os = "13.0"
 
 [[artifacts]]
 goos = "linux"
 goarch = "amd64"
-release = "v0.1.5"
+release = "v0.1.6"
 asset = "unic-plugin-wxime_linux_amd64.tar.gz"
 executable = "unic-plugin-wxime"
-sha256 = "0aa072171dafc66b1e9080e8b7dcb8fa53ef4787b44021919a74debd21315794"
+sha256 = "9d93b5654bf8065f8c7b67f614c0866f27777c1d62228ba0a0f0efe1a032fdc1"
 
 [[artifacts]]
 goos = "linux"
 goarch = "arm64"
-release = "v0.1.5"
+release = "v0.1.6"
 asset = "unic-plugin-wxime_linux_arm64.tar.gz"
 executable = "unic-plugin-wxime"
-sha256 = "643cac604e5398f663419fa2b099e362e3d820b166aa1043d5b92826a07e8cf2"
+sha256 = "966ce29de75c0eafd8ca9898bdba607616842e694d2e244abe79db097c423e0d"
 
 [[artifacts]]
 goos = "windows"
 goarch = "amd64"
-release = "v0.1.5"
+release = "v0.1.6"
 asset = "unic-plugin-wxime_windows_amd64.tar.gz"
 executable = "unic-plugin-wxime.exe"
-sha256 = "97e82ec3fd841054a2643b6c2b26094b88b6e12d5445aab1008b6001dbbfd2ae"
+sha256 = "2b017972a57e03c3d12dd29e4b09801003cb3867c4921295cd1e3d161b0f431d"
 
 [[artifacts]]
 goos = "windows"
 goarch = "arm64"
-release = "v0.1.5"
+release = "v0.1.6"
 asset = "unic-plugin-wxime_windows_arm64.tar.gz"
 executable = "unic-plugin-wxime.exe"
-sha256 = "35d38e143a361606a75b75a4285593d59d321f0e589a02ad39df576ada7a4af3"
+sha256 = "e4c893b1276c0cbd6fa1aa57c4592d4d5e29eecb292d479f02ec3488b4848116"
