@@ -203,6 +203,7 @@ static int wxime_imageio_to_png(
 		return WXIME_IMG_TOO_LARGE;
 	}
 
+	CFStringRef sourceType = CGImageSourceGetType(src);
 	int status = WXIME_IMG_TOO_LARGE;
 	for (int attempt = 0; attempt < maxAttempts; attempt++) {
 		int64_t maxDim = targetW > targetH ? targetW : targetH;
@@ -237,7 +238,17 @@ static int wxime_imageio_to_png(
 			break;
 		}
 
-		CGImageRef img = CGImageSourceCreateThumbnailAtIndex(src, 0, opts);
+		CGImageRef img = NULL;
+		// A complete, untransformed JPEG can decode during the sRGB draw.
+		// This avoids ImageIO's full-size intermediate thumbnail.
+		if (attempt == 0 && orientation == 1 && targetW == rawW && targetH == rawH &&
+		    sourceType && CFEqual(sourceType, CFSTR("public.jpeg")) &&
+		    CGImageSourceGetStatusAtIndex(src, 0) == kCGImageStatusComplete) {
+			img = CGImageSourceCreateImageAtIndex(src, 0, NULL);
+		}
+		if (!img) {
+			img = CGImageSourceCreateThumbnailAtIndex(src, 0, opts);
+		}
 		CFRelease(opts);
 		if (!img) {
 			status = WXIME_IMG_DECODE_FAILED;
