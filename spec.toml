@@ -10,3 +10,53 @@ transport_kind = "object_store"
 external_channels = true
 image_files_as_images = true
 icon = "icons/wetype.png"
+
+[[artifacts]]
+goos = "darwin"
+goarch = "amd64"
+release = "v0.1.7"
+asset = "unic-plugin-wxime_darwin_amd64.tar.gz"
+executable = "unic-plugin-wxime"
+sha256 = "d378a430fab32dea55133c0b82058c97d35f35fb40a035213138eabbf82ed281"
+minimum_os = "13.0"
+
+[[artifacts]]
+goos = "darwin"
+goarch = "arm64"
+release = "v0.1.7"
+asset = "unic-plugin-wxime_darwin_arm64.tar.gz"
+executable = "unic-plugin-wxime"
+sha256 = "bb121dea2a61897e08f23d267fd4e7ec4d0231a064eb2ef9d407a8248a9ae1d1"
+minimum_os = "13.0"
+
+[[artifacts]]
+goos = "linux"
+goarch = "amd64"
+release = "v0.1.7"
+asset = "unic-plugin-wxime_linux_amd64.tar.gz"
+executable = "unic-plugin-wxime"
+sha256 = "e8df9c44f7e0a6a101b358eb5cb52e2011b8c8f10345a6a6adb0b086bebec6e2"
+
+[[artifacts]]
+goos = "linux"
+goarch = "arm64"
+release = "v0.1.7"
+asset = "unic-plugin-wxime_linux_arm64.tar.gz"
+executable = "unic-plugin-wxime"
+sha256 = "ee14e7bcafcc905b9587103fb250d42046bfc98ad8b4073f62101b41cd4552a8"
+
+[[artifacts]]
+goos = "windows"
+goarch = "amd64"
+release = "v0.1.7"
+asset = "unic-plugin-wxime_windows_amd64.tar.gz"
+executable = "unic-plugin-wxime.exe"
+sha256 = "5db77e7de76f4f76879cb18dbb09993a8ea123fb2c1367306449c9e4f7df476b"
+
+[[artifacts]]
+goos = "windows"
+goarch = "arm64"
+release = "v0.1.7"
+asset = "unic-plugin-wxime_windows_arm64.tar.gz"
+executable = "unic-plugin-wxime.exe"
+sha256 = "24a5b7cfd489db5dcb9b52c096879d714da44d44581cee0ce3d2a2ceb04a13bc"
