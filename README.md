@@ -10,7 +10,7 @@ directions. The provider receipt means the service accepted the content.
 
 ## Install and pair
 
-Use an initialized UniClipboard v2 profile. Version 0.1.6 requires a host
+Use an initialized UniClipboard v2 profile. Version 0.1.7 requires a host
 that supports package-relative PNG plugin icons and the
 `image_files_as_images` manifest field. Use `--ref v0.1.5` with a host
 that supports image files but does not support PNG plugin icons.
@@ -20,7 +20,7 @@ The prebuilt binaries statically link OpenSSL `libcrypto`. The installer verifie
 the SHA-256 digest.
 
 ```sh
-unic plugin install https://github.com/mkdir700/unic-plugin-wxime --ref v0.1.6
+unic plugin install https://github.com/mkdir700/unic-plugin-wxime --ref v0.1.7
 unic plugin enable unic.wxime
 ```
 
