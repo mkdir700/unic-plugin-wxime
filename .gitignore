@@ -1,2 +1,6 @@
 /artifacts/
 /unic-plugin-wxime
+
+# Local development against a sibling host checkout
+/go.work
+/go.work.sum

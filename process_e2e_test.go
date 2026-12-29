@@ -20,6 +20,7 @@ import (
 	"github.com/gen2brain/h265/heic"
 	sdk "github.com/mkdir700/wx-ime-sdk/go"
 	"github.com/uniclipboard/unic/engine"
+	"github.com/uniclipboard/unic/engine/api"
 	"github.com/uniclipboard/unic/plugin"
 	"github.com/uniclipboard/unic/plugin/rpc"
 )
@@ -42,6 +43,9 @@ func (p fixtureProvider) Pair(ctx context.Context, code string) (uint64, error) 
 }
 func (p fixtureProvider) Group(context.Context) (uint64, error) {
 	data, err := os.ReadFile(p.path("group"))
+	if os.IsNotExist(err) {
+		return 0, nil
+	}
 	if err != nil {
 		return 0, err
 	}
@@ -184,9 +188,7 @@ func checkDeviceNames(t *testing.T, exe string) {
 	}
 }
 
-func TestPluginProcessE2E(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
-	defer cancel()
+func openFixtureEngine(t *testing.T, ctx context.Context) (fixtureProvider, func() *engine.Engine, *engine.Options) {
 	dir, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -201,9 +203,9 @@ func TestPluginProcessE2E(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	opts := engine.Options{DataDir: dir, Plugins: []engine.PluginInstance{{
+	opts := engine.Options{DataDir: dir, Plugins: []api.PluginInstance{{
 		Config: plugin.Config{"images": false},
-		Process: &engine.PluginProcess{
+		Process: &api.PluginProcess{
 			Path: exe, SHA256: fmt.Sprintf("%x", sha256.Sum256(binary)), Spec: New().Spec(),
 			Args: []string{"-test.run=^$"}, Env: []string{"WXIME_E2E_FIXTURE=" + dir},
 		},
@@ -220,15 +222,22 @@ func TestPluginProcessE2E(t *testing.T) {
 		}
 		return e
 	}
+	return fixture, start, &opts
+}
+
+func TestPluginProcessE2E(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
+	defer cancel()
+	fixture, start, opts := openFixtureEngine(t, ctx)
 	e := start()
-	if _, err := e.PairChannel(ctx, engine.PairChannelRequest{BackendID: "unic.wxime", Code: "999999"}); err == nil || strings.Contains(err.Error(), "999999") {
+	if _, err := e.PairChannel(ctx, api.PairChannelRequest{BackendID: "unic.wxime", Code: "999999"}); err == nil || strings.Contains(err.Error(), "999999") {
 		t.Fatal("invalid pairing succeeded or leaked its code")
 	}
-	ch, err := e.PairChannel(ctx, engine.PairChannelRequest{BackendID: "unic.wxime", Code: "012345"})
+	ch, err := e.PairChannel(ctx, api.PairChannelRequest{BackendID: "unic.wxime", Code: "012345"})
 	if err != nil || !ch.Enabled || ch.RemoteRevocation {
 		t.Fatalf("pair channel: %+v %v", ch, err)
 	}
-	replay, err := e.PairChannel(ctx, engine.PairChannelRequest{BackendID: "unic.wxime"})
+	replay, err := e.PairChannel(ctx, api.PairChannelRequest{BackendID: "unic.wxime"})
 	if err != nil || replay.ID != ch.ID {
 		t.Fatal("resume created a different channel", err)
 	}
@@ -248,20 +257,20 @@ func TestPluginProcessE2E(t *testing.T) {
 	}
 	commit := func(requestID, mime string, payload []byte) engine.SubmissionResult {
 		t.Helper()
-		lease, err := e.ImportContent(ctx, engine.ContentInput{Representations: []engine.RepresentationInput{{
+		lease, err := e.ImportContent(ctx, api.ContentInput{Representations: []api.RepresentationInput{{
 			MIME: mime, Size: int64(len(payload)), Reader: bytes.NewReader(payload),
 		}}})
 		if err != nil {
 			t.Fatal(err)
 		}
 		defer e.ReleaseContent(ctx, lease.LeaseID)
-		result, err := e.CommitContent(ctx, engine.CommitRequest{RequestID: engine.RequestID(requestID), LeaseID: lease.LeaseID})
+		result, err := e.CommitContent(ctx, api.CommitRequest{RequestID: api.RequestID(requestID), LeaseID: lease.LeaseID})
 		if err != nil {
 			t.Fatal(err)
 		}
 		return result
 	}
-	submit := func(requestID, mime string, payload []byte, state engine.TargetState) {
+	submit := func(requestID, mime string, payload []byte, state api.TargetState) {
 		t.Helper()
 		result := commit(requestID, mime, payload)
 		await(requestID, func() bool {
@@ -270,19 +279,19 @@ func TestPluginProcessE2E(t *testing.T) {
 		})
 	}
 	text := []byte("synthetic outgoing text")
-	submit("out-text", textMIME, text, engine.TargetSent)
+	submit("out-text", textMIME, text, api.TargetSent)
 	var img bytes.Buffer
 	if err := png.Encode(&img, image.NewRGBA(image.Rect(0, 0, 2, 2))); err != nil {
 		t.Fatal(err)
 	}
-	submit("out-image", pngMIME, img.Bytes(), engine.TargetSent)
+	submit("out-image", pngMIME, img.Bytes(), api.TargetSent)
 	for name, expected := range map[string][]byte{"sent-text": text, "sent-image": img.Bytes()} {
 		got, err := os.ReadFile(fixture.path(name))
 		if err != nil || !bytes.Equal(got, expected) {
 			t.Fatal("provider payload mismatch", name, err)
 		}
 	}
-	submit("provider-failure", textMIME, []byte("reject synthetic text"), engine.TargetFailed)
+	submit("provider-failure", textMIME, []byte("reject synthetic text"), api.TargetFailed)
 
 	put := func(name, value string) {
 		t.Helper()
@@ -295,7 +304,7 @@ func TestPluginProcessE2E(t *testing.T) {
 		}
 	}
 	put("group", "43")
-	submit("unapproved-group", textMIME, []byte("must not be published"), engine.TargetFailed)
+	submit("unapproved-group", textMIME, []byte("must not be published"), api.TargetFailed)
 	if got, err := os.ReadFile(fixture.path("sent-text")); err != nil || !bytes.Equal(got, text) {
 		t.Fatal("an unapproved group caused publication")
 	}
@@ -304,7 +313,7 @@ func TestPluginProcessE2E(t *testing.T) {
 		t.Fatal(err)
 	}
 	e = start()
-	paused, err := e.SetChannelEnabled(ctx, engine.SetChannelEnabledRequest{ID: ch.ID, ExpectedRevision: ch.Revision, Enabled: false})
+	paused, err := e.SetChannelEnabled(ctx, api.SetChannelEnabledRequest{ID: ch.ID, ExpectedRevision: ch.Revision, Enabled: false})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -314,7 +323,7 @@ func TestPluginProcessE2E(t *testing.T) {
 	if _, err := os.Stat(fixture.path("acknowledged")); !os.IsNotExist(err) {
 		t.Fatal("disabled channel polled clipboard content")
 	}
-	if _, err = e.SetChannelEnabled(ctx, engine.SetChannelEnabledRequest{ID: ch.ID, ExpectedRevision: paused.Revision, Enabled: true}); err != nil {
+	if _, err = e.SetChannelEnabled(ctx, api.SetChannelEnabledRequest{ID: ch.ID, ExpectedRevision: paused.Revision, Enabled: true}); err != nil {
 		t.Fatal(err)
 	}
 	await("inbound acknowledgment", func() bool {
@@ -325,7 +334,7 @@ func TestPluginProcessE2E(t *testing.T) {
 	if err != nil || len(received) != 1 || received[0].ChannelID != ch.ID || received[0].PeerID != "" {
 		t.Fatal("received content lost its channel attribution", err)
 	}
-	page, err := e.ListHistory(ctx, engine.ListHistoryRequest{Filter: engine.HistoryFilter{OriginKinds: []engine.HistoryOriginKind{engine.OriginKindExternal}}})
+	page, err := e.ListHistory(ctx, api.ListHistoryRequest{Filter: api.HistoryFilter{OriginKinds: []api.HistoryOriginKind{api.OriginKindExternal}}})
 	if err != nil || len(page.Items) != 1 || page.Items[0].Origin.PluginID != "unic.wxime" {
 		t.Fatalf("external history missing or misattributed: %v", err)
 	}
@@ -352,7 +361,7 @@ func TestPluginProcessE2E(t *testing.T) {
 		}
 		policy := engine.DefaultBackendPolicy()
 		policy.Images = enabled
-		state.Settings.Value.BackendPolicies = map[engine.PluginID]engine.BackendSyncPolicy{"unic.wxime": policy}
+		state.Settings.Value.BackendPolicies = map[api.PluginID]api.BackendSyncPolicy{"unic.wxime": policy}
 		_, err = e.UpdateSettings(ctx, engine.UpdateSettingsRequest{
 			ExpectedRevision: state.Settings.Revision,
 			Value:            state.Settings.Value,
@@ -376,7 +385,7 @@ func TestPluginProcessE2E(t *testing.T) {
 	if err := os.Remove(fixture.path("sent-image")); err != nil {
 		t.Fatal(err)
 	}
-	if result := commit("out-image-disabled", pngMIME, img.Bytes()); result.SyncDisposition != engine.SyncPolicyFilter {
+	if result := commit("out-image-disabled", pngMIME, img.Bytes()); result.SyncDisposition != api.SyncPolicyFilter {
 		t.Fatalf("host did not disable outbound image sync: %s", result.SyncDisposition)
 	}
 	if _, err := os.Stat(fixture.path("sent-image")); !os.IsNotExist(err) {
@@ -387,15 +396,15 @@ func TestPluginProcessE2E(t *testing.T) {
 		t.Fatal(err)
 	}
 	offerImage(blockedImage.String())
-	externalImages := engine.ListHistoryRequest{Filter: engine.HistoryFilter{
-		OriginKinds: []engine.HistoryOriginKind{engine.OriginKindExternal},
+	externalImages := api.ListHistoryRequest{Filter: api.HistoryFilter{
+		OriginKinds: []api.HistoryOriginKind{api.OriginKindExternal},
 	}}
 	page, err = e.ListHistory(ctx, externalImages)
 	if err != nil || len(page.Items) != 1 {
 		t.Fatalf("disabled image entered external history: %+v %v", page, err)
 	}
 	setImages(true)
-	submit("out-image-reenabled", pngMIME, img.Bytes(), engine.TargetSent)
+	submit("out-image-reenabled", pngMIME, img.Bytes(), api.TargetSent)
 	offerImage(img.String())
 	await("incoming image in history", func() bool {
 		page, err = e.ListHistory(ctx, externalImages)
@@ -452,14 +461,14 @@ func TestPluginProcessE2E(t *testing.T) {
 	opts.Plugins[0].Config = plugin.Config{}
 	e = start()
 	_, err = e.GetChannel(ctx, ch.ID)
-	if channelErr, ok := err.(*engine.Error); !ok || channelErr.Code != engine.CodeNotFound {
+	if channelErr, ok := err.(*engine.Error); !ok || channelErr.Code != api.CodeNotFound {
 		t.Fatalf("expected the old local authorization to be gone: %v", err)
 	}
-	ch, err = e.PairChannel(ctx, engine.PairChannelRequest{BackendID: "unic.wxime"})
+	ch, err = e.PairChannel(ctx, api.PairChannelRequest{BackendID: "unic.wxime"})
 	if err != nil || !ch.Enabled {
 		t.Fatalf("could not resume the existing group after removing legacy settings: %v", err)
 	}
-	submit("out-image-after-upgrade", pngMIME, img.Bytes(), engine.TargetSent)
+	submit("out-image-after-upgrade", pngMIME, img.Bytes(), api.TargetSent)
 
 	if path := os.Getenv("WXIME_E2E_RECEIPT"); path != "" {
 		receipt, err := json.MarshalIndent(map[string]any{

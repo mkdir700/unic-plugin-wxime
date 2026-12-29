@@ -1,6 +1,8 @@
 manifest_version = 1
 id = "unic.wxime"
-version = "0.1.7"
+version = "0.2.0"
+min_service_version = "2.9.0-build.6"
+min_desktop_version = "2.9.0-build.6"
 api_version = 1
 kind = "go"
 module = "github.com/mkdir700/unic-plugin-wxime"
@@ -8,55 +10,60 @@ package = "./cmd/unic-plugin-wxime"
 capabilities = ["sync_backend"]
 transport_kind = "object_store"
 external_channels = true
+management = [
+  { id = "issue", label = "查看本机配对码", group = "微信输入法共享空间", advanced = false, channel = true },
+  { id = "join", label = "输入配对码", group = "微信输入法共享空间", advanced = false, channel = true },
+  { id = "resume", label = "恢复已有连接", group = "连接选项", advanced = true, channel = true },
+]
 image_files_as_images = true
 icon = "icons/wetype.png"
 
 [[artifacts]]
 goos = "darwin"
 goarch = "amd64"
-release = "v0.1.7"
+release = "v0.2.0"
 asset = "unic-plugin-wxime_darwin_amd64.tar.gz"
 executable = "unic-plugin-wxime"
-sha256 = "d378a430fab32dea55133c0b82058c97d35f35fb40a035213138eabbf82ed281"
+sha256 = "97a268daca24a8bf7dec2deeccd5bd6d2a2b5d68b9d30435f89fa4922917329d"
 minimum_os = "13.0"
 
 [[artifacts]]
 goos = "darwin"
 goarch = "arm64"
-release = "v0.1.7"
+release = "v0.2.0"
 asset = "unic-plugin-wxime_darwin_arm64.tar.gz"
 executable = "unic-plugin-wxime"
-sha256 = "bb121dea2a61897e08f23d267fd4e7ec4d0231a064eb2ef9d407a8248a9ae1d1"
+sha256 = "035000f91e8f8275fcf4ba849df69e36fca75d71ea0dd08660082fc0cd9e3915"
 minimum_os = "13.0"
 
 [[artifacts]]
 goos = "linux"
 goarch = "amd64"
-release = "v0.1.7"
+release = "v0.2.0"
 asset = "unic-plugin-wxime_linux_amd64.tar.gz"
 executable = "unic-plugin-wxime"
-sha256 = "e8df9c44f7e0a6a101b358eb5cb52e2011b8c8f10345a6a6adb0b086bebec6e2"
+sha256 = "4cd3a4a997b9f9e5285dde4e33e22331c5b038082e81a887f36539990ce1c77f"
 
 [[artifacts]]
 goos = "linux"
 goarch = "arm64"
-release = "v0.1.7"
+release = "v0.2.0"
 asset = "unic-plugin-wxime_linux_arm64.tar.gz"
 executable = "unic-plugin-wxime"
-sha256 = "ee14e7bcafcc905b9587103fb250d42046bfc98ad8b4073f62101b41cd4552a8"
+sha256 = "9b10d2adcebbb220bed2d536996eec873984cd1e0d6c418883965bd99108dda9"
 
 [[artifacts]]
 goos = "windows"
 goarch = "amd64"
-release = "v0.1.7"
+release = "v0.2.0"
 asset = "unic-plugin-wxime_windows_amd64.tar.gz"
 executable = "unic-plugin-wxime.exe"
-sha256 = "5db77e7de76f4f76879cb18dbb09993a8ea123fb2c1367306449c9e4f7df476b"
+sha256 = "fc510a62e389c3b8cef7f8e57d6b1ac1a1c13cf5b73fdd8c3e3b470ee2cab324"
 
 [[artifacts]]
 goos = "windows"
 goarch = "arm64"
-release = "v0.1.7"
+release = "v0.2.0"
 asset = "unic-plugin-wxime_windows_arm64.tar.gz"
 executable = "unic-plugin-wxime.exe"
-sha256 = "24a5b7cfd489db5dcb9b52c096879d714da44d44581cee0ce3d2a2ceb04a13bc"
+sha256 = "726a3227800557412da8143c364202093f5283ea160eff29f106743c31dcb5a8"

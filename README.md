@@ -8,7 +8,33 @@ keep their saved names.
 The UniClipboard backend sync policy controls text and image sync in both
 directions. The provider receipt means the service accepted the content.
 
-## Install and pair
+## Install and pair (0.2.0)
+
+Use UniClipboard Service and Desktop 2.9.0-build.6 or later. Build 5 lacks
+the interactive management and channel confirmation protocol. Until a
+compatible release is available, use builds from UniClipboard commit
+`ba244887cfbf` or later, or stay on plugin 0.1.7.
+
+```sh
+unic plugin install https://github.com/mkdir700/unic-plugin-wxime --ref v0.2.0
+unic plugin enable unic.wxime
+```
+
+Restart the service and open its settings. Choose
+**查看本机配对码** to issue a code. Enter it in WeType, check the requesting
+device, then approve it. Or choose **输入配对码**, enter the six digits
+from WeType and approve there. Confirm clipboard sync in unic separately.
+Once connected, choose **查看本机配对码** again to invite another device.
+Check the requesting device before approving it. The existing local channel
+and its sync settings are retained.
+Cancellation cannot undo a completed provider change. Use **连接选项 →
+恢复已有连接** if the provider joined but local registration did not finish.
+
+Build from source with Go 1.27.4 or later, CGO, a C compiler, pkg-config
+and OpenSSL development files with secp128r1 support. Windows subprocess
+tests require static linking, as for release binaries.
+
+## Legacy CLI pairing (0.1.7)
 
 Use an initialized UniClipboard v2 profile. Version 0.1.7 requires a host
 that supports package-relative PNG plugin icons and the

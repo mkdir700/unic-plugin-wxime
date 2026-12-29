@@ -10,6 +10,7 @@ import (
 	"os"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
@@ -35,12 +36,15 @@ type Backend struct {
 	client   provider        // protected by gate
 	pending  *sdk.ReceivedID // owned by the receive worker
 
-	mu     sync.Mutex
-	life   context.Context
-	cancel context.CancelFunc
-	done   chan struct{}
-	jobs   chan sendJob
-	slot   chan struct{}
+	knownGroup atomic.Uint64 // Presentation hint only. Every invitation rechecks the SDK and channel.
+	pairMu     sync.Mutex
+	pairing    *pairRun
+	mu         sync.Mutex
+	life       context.Context
+	cancel     context.CancelFunc
+	done       chan struct{}
+	jobs       chan sendJob
+	slot       chan struct{}
 }
 
 type sendJob struct {
@@ -62,10 +66,10 @@ func New() *Backend {
 
 func (*Backend) Spec() plugin.Spec {
 	return plugin.Spec{
-		ID: "unic.wxime", Version: "0.1.7", APIVersion: 1,
+		ID: "unic.wxime", Version: "0.2.0", APIVersion: 1,
 		Capabilities:     []string{plugin.CapSyncBackend},
 		TransportKind:    plugin.TransportObjectStore,
-		ExternalChannels: true,
+		ExternalChannels: true, Management: operations(),
 	}
 }
 
@@ -95,6 +99,11 @@ func (b *Backend) Close(ctx context.Context) error {
 		return nil
 	}
 	cancel()
+	b.pairMu.Lock()
+	if b.pairing != nil {
+		b.endPair(true)
+	}
+	b.pairMu.Unlock()
 	select {
 	case <-b.done:
 		return nil
@@ -124,6 +133,13 @@ func (b *Backend) getClient(ctx context.Context, create bool) (provider, error) 
 }
 
 func (b *Backend) PairChannel(ctx context.Context, code string) ([]byte, string, error) {
+	if !b.pairMu.TryLock() {
+		return nil, "", rpc.NewError(rpc.CodeConflict)
+	}
+	defer b.pairMu.Unlock()
+	if b.pairing != nil {
+		return nil, "", rpc.NewError(rpc.CodeConflict)
+	}
 	b.mu.Lock()
 	life := b.life
 	b.mu.Unlock()
@@ -149,6 +165,7 @@ func (b *Backend) PairChannel(ctx context.Context, code string) ([]byte, string,
 	if err != nil {
 		return nil, "", err
 	}
+	b.knownGroup.Store(group)
 	return groupContext(group), "WeType", nil
 }
 
@@ -198,7 +215,6 @@ func (b *Backend) run(ctx context.Context) {
 			return
 		case job := <-b.jobs:
 			b.send(ctx, job)
-			<-b.slot
 		case <-ticker.C:
 			b.poll(ctx)
 		}
@@ -209,6 +225,9 @@ func (b *Backend) send(life context.Context, job sendJob) {
 	ctx, cancel := context.WithTimeout(life, 45*time.Second)
 	defer cancel()
 	sent, err := b.publish(ctx, job)
+	// Once Report is visible a caller may immediately submit the next item.
+	// The single worker still finishes all reports before dequeuing it.
+	<-b.slot
 	if sent == "" && err != nil {
 		b.diag.recordEvent("", "publish_failed", fmt.Sprintf("mime=%s size=%d class=%s", job.part.MIME, job.part.Size, classifyError(err)))
 	}
@@ -297,6 +316,7 @@ func (b *Backend) poll(life context.Context) {
 		b.diag.recordEvent("poll_group:"+class, "poll_group_failed", "class="+class)
 		return
 	}
+	b.knownGroup.Store(group)
 	if group == 0 {
 		return
 	}
